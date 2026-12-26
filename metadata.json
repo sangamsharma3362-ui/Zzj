@@ -1,0 +1,6 @@
+{
+  "name": "CreatorHaat",
+  "description": "India's marketplace for buying budget starter YouTube channels from ₹200 and 5K–10K subscriber channels with instant UPI QR checkout, UTR submission, and a live protected Admin Panel alert system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

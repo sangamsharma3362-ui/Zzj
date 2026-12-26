@@ -1,0 +1,400 @@
+{
+  "entities": {
+    "Channel": {
+      "title": "Channel",
+      "description": "A YouTube channel listing available in the CreatorHaat marketplace.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Display name of the YouTube channel.",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "handle": {
+          "type": "string",
+          "description": "YouTube @handle for the channel.",
+          "minLength": 2,
+          "maxLength": 50,
+          "pattern": "^@[a-zA-Z0-9._-]+$"
+        },
+        "niche": {
+          "type": "string",
+          "description": "Primary category or niche of the channel.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "subscribers": {
+          "type": "integer",
+          "description": "Approximate subscriber count."
+        },
+        "tier": {
+          "type": "string",
+          "description": "Marketplace tier grouping for filtering.",
+          "enum": ["starter", "growth", "mid_range"]
+        },
+        "monetizationStatus": {
+          "type": "string",
+          "description": "Monetization or watch-time milestone status.",
+          "enum": ["Ready for Setup", "Watch-Time Partial", "Watch-Time Complete", "Monetized"]
+        },
+        "watchHours": {
+          "type": "integer",
+          "description": "Valid public watch hours accumulated."
+        },
+        "priceInr": {
+          "type": "integer",
+          "description": "Selling price in Indian Rupees (INR)."
+        },
+        "originalPriceInr": {
+          "type": "integer",
+          "description": "Optional reference price in INR before discount."
+        },
+        "ageMonths": {
+          "type": "integer",
+          "description": "Channel age in months."
+        },
+        "strikesStatus": {
+          "type": "string",
+          "description": "Community guidelines and copyright strike status.",
+          "enum": ["Clean - 0 Strikes", "Warning Cleared"]
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "Brief overview of content style and audience region.",
+          "minLength": 10,
+          "maxLength": 240
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "Optional banner or thumbnail image URL or local /src/assets/images/ path.",
+          "maxLength": 400
+        },
+        "recentViews28d": {
+          "type": "integer",
+          "description": "Approximate views in the last 28 days."
+        },
+        "growthType": {
+          "type": "string",
+          "description": "Audience growth source such as Organic Shorts, Search & SEO, or Long-Form.",
+          "maxLength": 40
+        },
+        "availability": {
+          "type": "string",
+          "description": "Current listing availability state.",
+          "enum": ["available", "reserved", "sold"]
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the channel is highlighted in featured slots."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "UID of the admin user who created the listing.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the listing was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the listing was last modified."
+        }
+      },
+      "required": [
+        "name",
+        "handle",
+        "niche",
+        "subscribers",
+        "tier",
+        "monetizationStatus",
+        "watchHours",
+        "priceInr",
+        "ageMonths",
+        "strikesStatus",
+        "shortDescription",
+        "availability",
+        "featured",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A buyer order with submitted 12-digit UPI UTR awaiting admin verification.",
+      "type": "object",
+      "properties": {
+        "channelId": {
+          "type": "string",
+          "description": "Document ID of the ordered channel.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "channelName": {
+          "type": "string",
+          "description": "Snapshot name of the ordered channel.",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "channelSubscribers": {
+          "type": "integer",
+          "description": "Subscriber count snapshot at order time."
+        },
+        "amountInr": {
+          "type": "integer",
+          "description": "Exact payable amount in INR verified against the channel listing."
+        },
+        "buyerName": {
+          "type": "string",
+          "description": "Full name submitted by the buyer.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "contact": {
+          "type": "string",
+          "description": "Buyer mobile number, WhatsApp number, or Telegram handle.",
+          "minLength": 5,
+          "maxLength": 60
+        },
+        "contactChannel": {
+          "type": "string",
+          "description": "Preferred communication channel for handoff.",
+          "enum": ["WhatsApp", "Phone", "Telegram"]
+        },
+        "utrNumber": {
+          "type": "string",
+          "description": "12-digit UPI UTR or transaction reference number.",
+          "minLength": 12,
+          "maxLength": 12,
+          "pattern": "^[0-9]{12}$"
+        },
+        "payeeUpiId": {
+          "type": "string",
+          "description": "Target UPI ID where payment was sent.",
+          "enum": ["9416087331@thecardco"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Verification workflow status.",
+          "enum": [
+            "UTR Submitted - Pending Verification",
+            "Pending",
+            "Verified",
+            "Completed",
+            "Rejected"
+          ]
+        },
+        "adminNotes": {
+          "type": "string",
+          "description": "Optional internal notes entered by the admin.",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of order creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last status update."
+        }
+      },
+      "required": [
+        "channelId",
+        "channelName",
+        "channelSubscribers",
+        "amountInr",
+        "buyerName",
+        "contact",
+        "contactChannel",
+        "utrNumber",
+        "payeeUpiId",
+        "status",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminAlert": {
+      "title": "AdminAlert",
+      "description": "Live notification and SMS/webhook log entry created atomically with a buyer UTR submission.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "Matching order document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "buyerName": {
+          "type": "string",
+          "description": "Buyer name copied from the order.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "contact": {
+          "type": "string",
+          "description": "Buyer contact copied from the order.",
+          "minLength": 5,
+          "maxLength": 60
+        },
+        "contactChannel": {
+          "type": "string",
+          "description": "Preferred contact platform.",
+          "enum": ["WhatsApp", "Phone", "Telegram"]
+        },
+        "channelName": {
+          "type": "string",
+          "description": "Ordered channel name.",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "amountInr": {
+          "type": "integer",
+          "description": "Exact order amount in INR."
+        },
+        "utrNumber": {
+          "type": "string",
+          "description": "12-digit UTR number.",
+          "minLength": 12,
+          "maxLength": 12,
+          "pattern": "^[0-9]{12}$"
+        },
+        "smsLogText": {
+          "type": "string",
+          "description": "Formatted SMS/WhatsApp alert message logged for the owner.",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "webhookStatus": {
+          "type": "string",
+          "description": "Status of optional external SMS/WhatsApp webhook dispatch.",
+          "enum": [
+            "Logged in Admin Panel",
+            "Webhook Triggered",
+            "SMS API Pending Config"
+          ]
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Whether the owner has acknowledged this alert."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the alert."
+        }
+      },
+      "required": [
+        "orderId",
+        "buyerName",
+        "contact",
+        "contactChannel",
+        "channelName",
+        "amountInr",
+        "utrNumber",
+        "smsLogText",
+        "webhookStatus",
+        "isRead",
+        "createdAt"
+      ]
+    },
+    "AdminSettings": {
+      "title": "AdminSettings",
+      "description": "Owner-only alert preferences and contact numbers.",
+      "type": "object",
+      "properties": {
+        "smsWebhookEnabled": {
+          "type": "boolean",
+          "description": "Whether the server-side SMS/WhatsApp webhook hook is enabled."
+        },
+        "webhookLabel": {
+          "type": "string",
+          "description": "Friendly name of the connected SMS/WhatsApp gateway.",
+          "maxLength": 80
+        },
+        "adminPhone": {
+          "type": "string",
+          "description": "Owner contact phone number.",
+          "maxLength": 20
+        },
+        "adminWhatsApp": {
+          "type": "string",
+          "description": "Owner WhatsApp support number.",
+          "maxLength": 20
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the admin who updated settings.",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "smsWebhookEnabled",
+        "webhookLabel",
+        "adminPhone",
+        "adminWhatsApp",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicitly authorized admin record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Verified Google email address of the admin.",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Role label.",
+          "enum": ["owner", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when role was granted."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/Channel" },
+      "description": "Publicly readable YouTube channel marketplace listings; admin-only writes."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Buyer UTR orders. Publicly creatable with strict price and schema validation; strictly admin-only reads and updates to protect buyer PII."
+    },
+    "/admin_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AdminAlert" },
+      "description": "Real-time incoming order alert and SMS log feed. Atomically created alongside matching orders; strictly admin-only reads and updates."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminSettings" },
+      "description": "Owner-only marketplace contact and SMS webhook preference settings."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Explicit admin allowlist documents."
+    }
+  }
+}

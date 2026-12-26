@@ -1,0 +1,278 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'sangamsharma3362@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidChannel(data) {
+      return data.keys().hasAll([
+        'name', 'handle', 'niche', 'subscribers', 'tier',
+        'monetizationStatus', 'watchHours', 'priceInr',
+        'ageMonths', 'strikesStatus', 'shortDescription',
+        'availability', 'featured', 'ownerUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name', 'handle', 'niche', 'subscribers', 'tier',
+        'monetizationStatus', 'watchHours', 'priceInr', 'originalPriceInr',
+        'ageMonths', 'strikesStatus', 'shortDescription',
+        'thumbnailUrl', 'recentViews28d', 'growthType',
+        'availability', 'featured', 'ownerUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 3 && data.name.size() <= 80 &&
+      data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 50 && data.handle.matches('^@[a-zA-Z0-9._-]+$') &&
+      data.niche is string && data.niche.size() >= 2 && data.niche.size() <= 40 &&
+      data.subscribers is int && data.subscribers >= 50 && data.subscribers <= 10000000 &&
+      data.tier in ['starter', 'growth', 'mid_range'] &&
+      data.monetizationStatus in ['Ready for Setup', 'Watch-Time Partial', 'Watch-Time Complete', 'Monetized'] &&
+      data.watchHours is int && data.watchHours >= 0 && data.watchHours <= 100000 &&
+      data.priceInr is int && data.priceInr >= 200 && data.priceInr <= 500000 &&
+      (!('originalPriceInr' in data) || (data.originalPriceInr is int && data.originalPriceInr >= 0 && data.originalPriceInr <= 500000)) &&
+      data.ageMonths is int && data.ageMonths >= 1 && data.ageMonths <= 240 &&
+      data.strikesStatus in ['Clean - 0 Strikes', 'Warning Cleared'] &&
+      data.shortDescription is string && data.shortDescription.size() >= 10 && data.shortDescription.size() <= 240 &&
+      (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 400)) &&
+      (!('recentViews28d' in data) || (data.recentViews28d is int && data.recentViews28d >= 0 && data.recentViews28d <= 500000000)) &&
+      (!('growthType' in data) || (data.growthType is string && data.growthType.size() <= 40)) &&
+      data.availability in ['available', 'reserved', 'sold'] &&
+      data.featured is bool &&
+      data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'channelId', 'channelName', 'channelSubscribers', 'amountInr',
+        'buyerName', 'contact', 'contactChannel', 'utrNumber',
+        'payeeUpiId', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'channelId', 'channelName', 'channelSubscribers', 'amountInr',
+        'buyerName', 'contact', 'contactChannel', 'utrNumber',
+        'payeeUpiId', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.channelId) &&
+      data.channelName is string && data.channelName.size() >= 3 && data.channelName.size() <= 80 &&
+      data.channelSubscribers is int && data.channelSubscribers >= 50 && data.channelSubscribers <= 10000000 &&
+      data.amountInr is int && data.amountInr >= 200 && data.amountInr <= 500000 &&
+      data.buyerName is string && data.buyerName.size() >= 2 && data.buyerName.size() <= 80 &&
+      data.contact is string && data.contact.size() >= 5 && data.contact.size() <= 60 &&
+      data.contactChannel in ['WhatsApp', 'Phone', 'Telegram'] &&
+      data.utrNumber is string && data.utrNumber.size() == 12 && data.utrNumber.matches('^[0-9]{12}$') &&
+      data.payeeUpiId == '9416087331@thecardco' &&
+      data.status in [
+        'UTR Submitted - Pending Verification',
+        'Pending',
+        'Verified',
+        'Completed',
+        'Rejected'
+      ] &&
+      data.adminNotes is string && data.adminNotes.size() <= 400 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminAlert(data) {
+      return data.keys().hasAll([
+        'orderId', 'buyerName', 'contact', 'contactChannel',
+        'channelName', 'amountInr', 'utrNumber', 'smsLogText',
+        'webhookStatus', 'isRead', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'orderId', 'buyerName', 'contact', 'contactChannel',
+        'channelName', 'amountInr', 'utrNumber', 'smsLogText',
+        'webhookStatus', 'isRead', 'createdAt'
+      ]) &&
+      isValidId(data.orderId) &&
+      data.buyerName is string && data.buyerName.size() >= 2 && data.buyerName.size() <= 80 &&
+      data.contact is string && data.contact.size() >= 5 && data.contact.size() <= 60 &&
+      data.contactChannel in ['WhatsApp', 'Phone', 'Telegram'] &&
+      data.channelName is string && data.channelName.size() >= 3 && data.channelName.size() <= 80 &&
+      data.amountInr is int && data.amountInr >= 200 && data.amountInr <= 500000 &&
+      data.utrNumber is string && data.utrNumber.size() == 12 && data.utrNumber.matches('^[0-9]{12}$') &&
+      data.smsLogText is string && data.smsLogText.size() >= 10 && data.smsLogText.size() <= 400 &&
+      data.webhookStatus in ['Logged in Admin Panel', 'Webhook Triggered', 'SMS API Pending Config'] &&
+      data.isRead is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidAdminSettings(data) {
+      return data.keys().hasAll([
+        'smsWebhookEnabled', 'webhookLabel', 'adminPhone',
+        'adminWhatsApp', 'updatedBy', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'smsWebhookEnabled', 'webhookLabel', 'adminPhone',
+        'adminWhatsApp', 'updatedBy', 'updatedAt'
+      ]) &&
+      data.smsWebhookEnabled is bool &&
+      data.webhookLabel is string && data.webhookLabel.size() <= 80 &&
+      data.adminPhone is string && data.adminPhone.size() <= 20 &&
+      data.adminWhatsApp is string && data.adminWhatsApp.size() <= 20 &&
+      data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /channels/{channelId} ---
+    match /channels/{channelId} {
+      allow get: if isValidId(channelId);
+      allow list: if resource.data.availability in ['available', 'reserved', 'sold'];
+
+      allow create: if isAdmin() &&
+        isValidId(channelId) &&
+        isValidChannel(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(channelId) &&
+        isValidChannel(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'handle', 'niche', 'subscribers', 'tier',
+          'monetizationStatus', 'watchHours', 'priceInr', 'originalPriceInr',
+          'ageMonths', 'strikesStatus', 'shortDescription',
+          'thumbnailUrl', 'recentViews28d', 'growthType',
+          'availability', 'featured', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(channelId);
+    }
+
+    // --- Collection: /orders/{orderId} ---
+    match /orders/{orderId} {
+      // PII strictly restricted to verified admins
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin() && resource.data.payeeUpiId == '9416087331@thecardco';
+
+      // Public buyers can create an order ONLY if:
+      // 1. Strict schema & 12-digit UTR format match
+      // 2. Exact initial status & empty admin notes
+      // 3. Server timestamp matches request.time
+      // 4. Authoritative channel exists, is available, and price/name/subs match exactly
+      // 5. Matching /admin_alerts/{orderId} document is created atomically in the same batch
+      allow create: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().status == 'UTR Submitted - Pending Verification' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/channels/$(incoming().channelId)) &&
+        get(/databases/$(database)/documents/channels/$(incoming().channelId)).data.availability == 'available' &&
+        get(/databases/$(database)/documents/channels/$(incoming().channelId)).data.priceInr == incoming().amountInr &&
+        get(/databases/$(database)/documents/channels/$(incoming().channelId)).data.name == incoming().channelName &&
+        get(/databases/$(database)/documents/channels/$(incoming().channelId)).data.subscribers == incoming().channelSubscribers &&
+        existsAfter(/databases/$(database)/documents/admin_alerts/$(orderId));
+
+      // Tier 1 (Admin only) status & notes update; immutable core payment fields
+      allow update: if isAdmin() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().channelId == existing().channelId &&
+        incoming().channelName == existing().channelName &&
+        incoming().channelSubscribers == existing().channelSubscribers &&
+        incoming().amountInr == existing().amountInr &&
+        incoming().buyerName == existing().buyerName &&
+        incoming().contact == existing().contact &&
+        incoming().contactChannel == existing().contactChannel &&
+        incoming().utrNumber == existing().utrNumber &&
+        incoming().payeeUpiId == existing().payeeUpiId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // --- Collection: /admin_alerts/{alertId} ---
+    match /admin_alerts/{alertId} {
+      // Strictly admin-only read access to protect buyer contact & UTR PII
+      allow get: if isAdmin() && isValidId(alertId);
+      allow list: if isAdmin() && resource.data.isRead in [true, false];
+
+      // Created atomically with /orders/{alertId}
+      allow create: if isValidId(alertId) &&
+        isValidAdminAlert(incoming()) &&
+        incoming().orderId == alertId &&
+        incoming().isRead == false &&
+        incoming().webhookStatus in ['Logged in Admin Panel', 'SMS API Pending Config'] &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(alertId)) &&
+        getAfter(/databases/$(database)/documents/orders/$(alertId)).data.buyerName == incoming().buyerName &&
+        getAfter(/databases/$(database)/documents/orders/$(alertId)).data.contact == incoming().contact &&
+        getAfter(/databases/$(database)/documents/orders/$(alertId)).data.channelName == incoming().channelName &&
+        getAfter(/databases/$(database)/documents/orders/$(alertId)).data.amountInr == incoming().amountInr &&
+        getAfter(/databases/$(database)/documents/orders/$(alertId)).data.utrNumber == incoming().utrNumber;
+
+      // Admin can acknowledge alerts or update webhook dispatch log status
+      allow update: if isAdmin() &&
+        isValidId(alertId) &&
+        isValidAdminAlert(incoming()) &&
+        incoming().orderId == existing().orderId &&
+        incoming().buyerName == existing().buyerName &&
+        incoming().contact == existing().contact &&
+        incoming().channelName == existing().channelName &&
+        incoming().amountInr == existing().amountInr &&
+        incoming().utrNumber == existing().utrNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['isRead', 'webhookStatus']);
+
+      allow delete: if isAdmin() && isValidId(alertId);
+    }
+
+    // --- Collection: /settings/{settingId} ---
+    match /settings/{settingId} {
+      allow get: if isAdmin() && isValidId(settingId);
+      allow list: if false;
+
+      allow create, update: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidAdminSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // --- Collection: /admins/{adminId} ---
+    match /admins/{adminId} {
+      allow get: if isAdmin() && isValidId(adminId);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}
